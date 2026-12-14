@@ -41,3 +41,7 @@ python -m http.server 8080
 ```
 
 Then open `http://localhost:8080` in your browser.
+
+## Deploy as WebAPP
+
+https://nathan00yiu.github.io/Gymlog_app/
