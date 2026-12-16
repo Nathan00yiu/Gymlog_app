@@ -29,6 +29,7 @@ Gymlog_app/
 
 - **Dark Blue &amp; White Theme**: Toggle between Light Mode and Dark Mode (persisted in `localStorage`, with automatic `prefers-color-scheme` detection).
 - **Workout Templates**: Choose from pre-built splits (*Push Day*, *Pull Day*, *Leg Day*, *Full Body Foundation*, *Core &amp; Conditioning*) or create custom templates.
+- **Template Defaults**: Edit the starting weight and reps for each exercise in any built-in or custom template; changes are saved locally and used in future workouts.
 - **Active Workout Logger**: Track weight, reps, and set completion, add/remove sets or exercises on the fly, monitor elapsed time, and use the built-in Rest Timer (`60s`, `90s`, `2m`).
 - **Workout History**: Review completed sessions, total volume lifted, and delete individual logs or clear history.
 

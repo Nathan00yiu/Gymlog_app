@@ -111,3 +111,14 @@ export function findExerciseMeta(name) {
     }
   );
 }
+
+export function getExerciseDefaults(name, settings = {}) {
+  const meta = findExerciseMeta(name);
+  const weight = Number(settings.weight);
+  const reps = Number(settings.reps);
+
+  return {
+    weight: Number.isFinite(weight) && weight >= 0 ? weight : meta.defaultWeight,
+    reps: Number.isFinite(reps) && reps >= 0 ? reps : meta.defaultReps,
+  };
+}

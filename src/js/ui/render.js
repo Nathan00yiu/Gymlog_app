@@ -2,10 +2,10 @@
  * DOM rendering functions for Templates, Active Workout, History, and Exercise Pickers.
  */
 
-import { EXERCISE_LIBRARY, findExerciseMeta } from "../data/exercises.js";
+import { EXERCISE_LIBRARY, findExerciseMeta, getExerciseDefaults } from "../data/exercises.js";
 import { escapeHtml, formatMMSS } from "../utils/format.js";
 
-export function renderTemplatesGrid(container, templates, activeFilter) {
+export function renderTemplatesGrid(container, templates, activeFilter, templateSettings = {}) {
   const filtered =
     activeFilter === "all"
       ? templates
@@ -28,7 +28,9 @@ export function renderTemplatesGrid(container, templates, activeFilter) {
       const itemsHtml = tpl.exercises
         .map((exName) => {
           const meta = findExerciseMeta(exName);
-          return `<li><span>${escapeHtml(exName)}</span><span class="ex-target">${meta.defaultSets}&times;${meta.defaultReps}</span></li>`;
+          const settings = templateSettings[tpl.id]?.[exName] || {};
+          const defaults = getExerciseDefaults(exName, settings);
+          return `<li><span>${escapeHtml(exName)}</span><span class="ex-target">${meta.defaultSets}&times;${defaults.reps} &bull; ${defaults.weight} kg</span></li>`;
         })
         .join("");
 
@@ -44,6 +46,7 @@ export function renderTemplatesGrid(container, templates, activeFilter) {
             <ul class="template-exercises">${itemsHtml}</ul>
           </div>
           <div class="template-actions">
+            <button class="btn btn-secondary" type="button" data-edit-template="${escapeHtml(tpl.id)}">Edit Defaults</button>
             <button class="btn btn-primary" type="button" data-start-template="${escapeHtml(tpl.id)}">Start Workout</button>
             ${
               tpl.isCustom
@@ -52,6 +55,30 @@ export function renderTemplatesGrid(container, templates, activeFilter) {
             }
           </div>
         </article>
+      `;
+    })
+    .join("");
+}
+
+export function renderTemplateEditor(container, template, templateSettings = {}) {
+  container.innerHTML = template.exercises
+    .map((exerciseName) => {
+      const meta = findExerciseMeta(exerciseName);
+      const settings = templateSettings[exerciseName] || {};
+      const defaults = getExerciseDefaults(exerciseName, settings);
+      return `
+        <div class="template-setting-row">
+          <strong>${escapeHtml(exerciseName)}</strong>
+          <label>
+            <span>Weight (kg)</span>
+            <input type="number" min="0" step="0.5" name="weight" value="${defaults.weight}" required aria-label="${escapeHtml(exerciseName)} weight in kilograms" />
+          </label>
+          <label>
+            <span>Reps</span>
+            <input type="number" min="0" step="1" name="reps" value="${defaults.reps}" required aria-label="${escapeHtml(exerciseName)} reps" />
+          </label>
+          <input type="hidden" name="exercise" value="${escapeHtml(exerciseName)}" />
+        </div>
       `;
     })
     .join("");

@@ -305,6 +305,48 @@
   flex: 1;
 }
 
+.template-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.template-setting-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 100px 82px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+}
+
+.template-setting-row strong {
+  font-size: 0.88rem;
+}
+
+.template-setting-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.template-setting-row input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--bg-surface);
+  text-align: center;
+}
+
 /* Active Workout */
 .workout-banner {
   display: flex;
@@ -763,5 +805,11 @@
 
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .template-setting-row {
+    grid-template-columns: minmax(0, 1fr) 76px 66px;
+    gap: 6px;
+    padding: 8px;
   }
 }

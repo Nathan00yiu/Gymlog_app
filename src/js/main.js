@@ -2,19 +2,21 @@
  * Application entry point: coordinates state, timers, events, and rendering.
  */
 
-import { DEFAULT_TEMPLATES, findExerciseMeta } from "./data/exercises.js";
+import { DEFAULT_TEMPLATES, findExerciseMeta, getExerciseDefaults } from "./data/exercises.js";
 import { STORAGE_KEYS, getInitialTheme, loadJSON, saveJSON, saveTheme } from "./services/storage.js";
 import { computeWorkoutMetrics, escapeHtml, formatMMSS } from "./utils/format.js";
 import {
   populateExercisePickers,
   renderExercisesList,
   renderHistoryList,
+  renderTemplateEditor,
   renderTemplatesGrid,
 } from "./ui/render.js";
 
 const state = {
   currentFilter: "all",
   customTemplates: loadJSON(STORAGE_KEYS.customTemplates, []),
+  templateSettings: loadJSON(STORAGE_KEYS.templateSettings, {}),
   workoutHistory: loadJSON(STORAGE_KEYS.history, []),
   activeWorkout: null,
   elapsedSeconds: 0,
@@ -58,6 +60,9 @@ const dom = {
 
   customModal: document.getElementById("custom-modal"),
   customTemplateForm: document.getElementById("custom-template-form"),
+  templateEditModal: document.getElementById("template-edit-modal"),
+  templateEditForm: document.getElementById("template-edit-form"),
+  templateEditExercises: document.getElementById("template-edit-exercises"),
   modalChecklist: document.getElementById("modal-exercise-checklist"),
   customExerciseInput: document.getElementById("custom-exercise-input"),
   toast: document.getElementById("toast"),
@@ -99,15 +104,17 @@ function getAllTemplates() {
 }
 
 function refreshTemplates() {
-  renderTemplatesGrid(dom.templatesGrid, getAllTemplates(), state.currentFilter);
+  renderTemplatesGrid(dom.templatesGrid, getAllTemplates(), state.currentFilter, state.templateSettings);
 }
 
 // Active Workout
-function createExerciseEntry(exerciseName) {
+function createExerciseEntry(exerciseName, templateId = null) {
   const meta = findExerciseMeta(exerciseName);
+  const settings = templateId ? state.templateSettings[templateId]?.[exerciseName] || {} : {};
+  const defaults = getExerciseDefaults(exerciseName, settings);
   const sets = Array.from({ length: meta.defaultSets }, () => ({
-    weight: meta.defaultWeight,
-    reps: meta.defaultReps,
+    weight: defaults.weight,
+    reps: defaults.reps,
     done: false,
   }));
 
@@ -162,7 +169,7 @@ function startTemplate(templateId) {
     templateName: template.name,
     category: template.isCustom ? "Custom" : template.category,
     startedAt: Date.now(),
-    exercises: template.exercises.map(createExerciseEntry),
+    exercises: template.exercises.map((exerciseName) => createExerciseEntry(exerciseName, template.id)),
   };
 
   state.elapsedSeconds = 0;
@@ -224,6 +231,22 @@ function closeModal() {
   dom.customTemplateForm.reset();
 }
 
+function openTemplateEditor(templateId) {
+  const template = getAllTemplates().find((item) => item.id === templateId);
+  if (!template) return;
+  document.getElementById("template-edit-title").textContent = `Edit ${template.name} Defaults`;
+  dom.templateEditForm.dataset.templateId = template.id;
+  renderTemplateEditor(dom.templateEditExercises, template, state.templateSettings[template.id]);
+  dom.templateEditModal.hidden = false;
+  dom.templateEditExercises.querySelector("input[name='weight']").focus();
+}
+
+function closeTemplateEditor() {
+  dom.templateEditModal.hidden = true;
+  dom.templateEditForm.reset();
+  delete dom.templateEditForm.dataset.templateId;
+}
+
 // Event Listeners
 function bindEvents() {
   dom.themeToggleBtn.addEventListener("click", () => {
@@ -248,6 +271,12 @@ function bindEvents() {
   });
 
   dom.templatesGrid.addEventListener("click", (e) => {
+    const editBtn = e.target.closest("[data-edit-template]");
+    if (editBtn) {
+      openTemplateEditor(editBtn.dataset.editTemplate);
+      return;
+    }
+
     const startBtn = e.target.closest("[data-start-template]");
     if (startBtn) {
       startTemplate(startBtn.dataset.startTemplate);
@@ -402,6 +431,32 @@ function bindEvents() {
   document.getElementById("cancel-modal-btn").addEventListener("click", closeModal);
   dom.customModal.addEventListener("click", (e) => {
     if (e.target === dom.customModal) closeModal();
+  });
+
+  document.getElementById("close-template-edit-btn").addEventListener("click", closeTemplateEditor);
+  document.getElementById("cancel-template-edit-btn").addEventListener("click", closeTemplateEditor);
+  dom.templateEditModal.addEventListener("click", (e) => {
+    if (e.target === dom.templateEditModal) closeTemplateEditor();
+  });
+  dom.templateEditForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const templateId = dom.templateEditForm.dataset.templateId;
+    if (!templateId) return;
+
+    const settings = {};
+    dom.templateEditExercises.querySelectorAll(".template-setting-row").forEach((row) => {
+      const exerciseName = row.querySelector('input[name="exercise"]').value;
+      settings[exerciseName] = {
+        weight: Number(row.querySelector('input[name="weight"]').value),
+        reps: Number(row.querySelector('input[name="reps"]').value),
+      };
+    });
+
+    state.templateSettings[templateId] = settings;
+    saveJSON(STORAGE_KEYS.templateSettings, state.templateSettings);
+    closeTemplateEditor();
+    refreshTemplates();
+    showToast("Template defaults saved");
   });
 
   document.getElementById("add-custom-exercise-btn").addEventListener("click", () => {

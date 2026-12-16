@@ -226,6 +226,24 @@
     </div>
   </div>
 
+  <!-- Template defaults editor -->
+  <div id="template-edit-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="template-edit-title">
+      <div class="modal-header">
+        <h2 id="template-edit-title">Edit Template Defaults</h2>
+        <button id="close-template-edit-btn" class="icon-btn" type="button" aria-label="Close editor">&times;</button>
+      </div>
+      <form id="template-edit-form" class="modal-body">
+        <p class="section-desc">Set the starting weight and reps for each exercise. New workouts will use these values.</p>
+        <div id="template-edit-exercises" class="template-settings-list"></div>
+        <div class="modal-footer">
+          <button id="cancel-template-edit-btn" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Defaults</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="src/js/main.js"></script>

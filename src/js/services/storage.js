@@ -5,6 +5,7 @@
 export const STORAGE_KEYS = {
   theme: "bluepeak_theme",
   customTemplates: "bluepeak_custom_templates",
+  templateSettings: "bluepeak_template_settings",
   history: "bluepeak_workout_history",
 };
 
