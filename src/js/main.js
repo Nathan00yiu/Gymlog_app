@@ -8,6 +8,7 @@ import { computeWorkoutMetrics, escapeHtml, formatMMSS } from "./utils/format.js
 import {
   populateExercisePickers,
   renderExercisesList,
+  renderHistoryDetail,
   renderHistoryList,
   renderTemplateEditor,
   renderTemplatesGrid,
@@ -63,6 +64,11 @@ const dom = {
   templateEditModal: document.getElementById("template-edit-modal"),
   templateEditForm: document.getElementById("template-edit-form"),
   templateEditExercises: document.getElementById("template-edit-exercises"),
+  historyDetailModal: document.getElementById("history-detail-modal"),
+  historyDetailCategory: document.getElementById("history-detail-category"),
+  historyDetailTitle: document.getElementById("history-detail-title"),
+  historyDetailBody: document.getElementById("history-detail-body"),
+  historyDetailDeleteBtn: document.getElementById("history-detail-delete-btn"),
   modalChecklist: document.getElementById("modal-exercise-checklist"),
   customExerciseInput: document.getElementById("custom-exercise-input"),
   toast: document.getElementById("toast"),
@@ -247,6 +253,29 @@ function closeTemplateEditor() {
   delete dom.templateEditForm.dataset.templateId;
 }
 
+function openHistoryDetail(historyId) {
+  const item = state.workoutHistory.find((entry) => entry.id === historyId);
+  if (!item) return;
+  dom.historyDetailCategory.textContent = item.category || "Workout";
+  dom.historyDetailTitle.textContent = item.templateName;
+  dom.historyDetailDeleteBtn.dataset.historyId = String(item.id);
+  renderHistoryDetail(dom.historyDetailBody, item);
+  dom.historyDetailModal.hidden = false;
+  document.getElementById("close-history-detail-btn").focus();
+}
+
+function closeHistoryDetail() {
+  dom.historyDetailModal.hidden = true;
+  delete dom.historyDetailDeleteBtn.dataset.historyId;
+}
+
+function deleteHistoryEntry(id) {
+  state.workoutHistory = state.workoutHistory.filter((item) => item.id !== id);
+  saveJSON(STORAGE_KEYS.history, state.workoutHistory);
+  refreshHistory();
+  showToast("Workout log deleted");
+}
+
 // Event Listeners
 function bindEvents() {
   dom.themeToggleBtn.addEventListener("click", () => {
@@ -400,6 +429,15 @@ function bindEvents() {
       completedSets,
       totalVolume,
       exerciseCount: state.activeWorkout.exercises.length,
+      exercises: state.activeWorkout.exercises.map((ex) => ({
+        name: ex.name,
+        muscle: ex.muscle,
+        sets: ex.sets.map((s) => ({
+          weight: Number(s.weight) || 0,
+          reps: Number(s.reps) || 0,
+          done: Boolean(s.done),
+        })),
+      })),
     });
 
     saveJSON(STORAGE_KEYS.history, state.workoutHistory);
@@ -411,12 +449,43 @@ function bindEvents() {
 
   dom.historyList.addEventListener("click", (e) => {
     const delBtn = e.target.closest("[data-delete-history]");
-    if (!delBtn) return;
-    const id = Number(delBtn.dataset.deleteHistory);
-    state.workoutHistory = state.workoutHistory.filter((item) => item.id !== id);
-    saveJSON(STORAGE_KEYS.history, state.workoutHistory);
-    refreshHistory();
-    showToast("Workout log deleted");
+    if (delBtn) {
+      deleteHistoryEntry(Number(delBtn.dataset.deleteHistory));
+      return;
+    }
+
+    const card = e.target.closest("[data-view-history]");
+    if (card) {
+      openHistoryDetail(Number(card.dataset.viewHistory));
+    }
+  });
+
+  dom.historyList.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("button")) return;
+    const card = e.target.closest("[data-view-history]");
+    if (!card) return;
+    e.preventDefault();
+    openHistoryDetail(Number(card.dataset.viewHistory));
+  });
+
+  document.getElementById("close-history-detail-btn").addEventListener("click", closeHistoryDetail);
+  document.getElementById("history-detail-close-btn").addEventListener("click", closeHistoryDetail);
+  dom.historyDetailModal.addEventListener("click", (e) => {
+    if (e.target === dom.historyDetailModal) closeHistoryDetail();
+  });
+  dom.historyDetailDeleteBtn.addEventListener("click", () => {
+    const id = Number(dom.historyDetailDeleteBtn.dataset.historyId);
+    if (!id) return;
+    closeHistoryDetail();
+    deleteHistoryEntry(id);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!dom.historyDetailModal.hidden) closeHistoryDetail();
+    else if (!dom.templateEditModal.hidden) closeTemplateEditor();
+    else if (!dom.customModal.hidden) closeModal();
   });
 
   document.getElementById("clear-history-btn").addEventListener("click", () => {

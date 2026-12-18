@@ -29,6 +29,12 @@ select {
   padding: 28px 20px 64px;
 }
 
+@media (max-width: 640px) {
+  .main-content {
+    padding: 18px 14px 48px;
+  }
+}
+
 .section-header {
   display: flex;
   align-items: flex-end;

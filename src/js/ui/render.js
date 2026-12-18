@@ -156,8 +156,8 @@ export function renderHistoryList(container, history) {
         year: "numeric",
       });
       return `
-        <article class="history-card">
-          <div>
+        <article class="history-card history-card-clickable" data-view-history="${item.id}" role="button" tabindex="0" aria-label="View details for ${escapeHtml(item.templateName)} on ${dateLabel}">
+          <div class="history-card-main">
             <h3>${escapeHtml(item.templateName)}</h3>
             <div class="history-meta">${dateLabel} &bull; ${escapeHtml(item.category)} &bull; ${item.exerciseCount} exercises</div>
           </div>
@@ -165,12 +165,117 @@ export function renderHistoryList(container, history) {
             <span>${formatMMSS(item.durationSeconds || 0)}</span>
             <span>${item.completedSets} sets</span>
             <span>${(item.totalVolume || 0).toLocaleString()} kg</span>
+            <span class="history-view-hint" aria-hidden="true">Details &rsaquo;</span>
             <button class="btn-danger-ghost" type="button" data-delete-history="${item.id}" aria-label="Delete workout log">Delete</button>
           </div>
         </article>
       `;
     })
     .join("");
+}
+
+export function renderHistoryDetail(container, item) {
+  const dateObj = new Date(item.date);
+  const dateTimeLabel = dateObj.toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  const exercises = Array.isArray(item.exercises) ? item.exercises : [];
+  const totalSets = exercises.reduce((sum, ex) => sum + (ex.sets?.length || 0), 0);
+  const setsLabel = totalSets > 0 ? `${item.completedSets}/${totalSets}` : `${item.completedSets}`;
+
+  const summaryHtml = `
+    <p class="history-detail-date">${escapeHtml(dateTimeLabel)}</p>
+    <div class="history-detail-summary">
+      <div class="history-detail-stat">
+        <span>Duration</span>
+        <strong>${formatMMSS(item.durationSeconds || 0)}</strong>
+      </div>
+      <div class="history-detail-stat">
+        <span>Sets Done</span>
+        <strong>${setsLabel}</strong>
+      </div>
+      <div class="history-detail-stat">
+        <span>Total Volume</span>
+        <strong>${(item.totalVolume || 0).toLocaleString()} kg</strong>
+      </div>
+      <div class="history-detail-stat">
+        <span>Exercises</span>
+        <strong>${item.exerciseCount || exercises.length}</strong>
+      </div>
+    </div>
+  `;
+
+  if (exercises.length === 0) {
+    container.innerHTML = `
+      ${summaryHtml}
+      <div class="history-detail-empty">
+        <p>Detailed exercise and set breakdown is not available for this older workout log.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const exercisesHtml = exercises
+    .map((ex) => {
+      const sets = Array.isArray(ex.sets) ? ex.sets : [];
+      const exVolume = sets.reduce(
+        (acc, s) => acc + (s.done ? (Number(s.weight) || 0) * (Number(s.reps) || 0) : 0),
+        0
+      );
+      const doneCount = sets.filter((s) => s.done).length;
+
+      return `
+        <section class="history-detail-exercise">
+          <div class="history-detail-ex-header">
+            <div>
+              <h3>${escapeHtml(ex.name)}</h3>
+              ${ex.muscle ? `<span class="exercise-muscle">${escapeHtml(ex.muscle)}</span>` : ""}
+            </div>
+            <span class="history-detail-ex-meta">${doneCount}/${sets.length} sets &bull; ${Math.round(exVolume).toLocaleString()} kg</span>
+          </div>
+          <table class="history-detail-table">
+            <thead>
+              <tr>
+                <th>Set</th>
+                <th>Weight</th>
+                <th>Reps</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sets
+                .map(
+                  (set, idx) => `
+                <tr class="${set.done ? "is-done" : "is-skipped"}">
+                  <td>${idx + 1}</td>
+                  <td>${Number(set.weight) || 0} kg</td>
+                  <td>${Number(set.reps) || 0}</td>
+                  <td>
+                    <span class="status-pill ${set.done ? "is-done" : "is-skipped"}">
+                      ${set.done ? "&#10003; Done" : "Skipped"}
+                    </span>
+                  </td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </section>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    ${summaryHtml}
+    <div class="history-detail-exercises">${exercisesHtml}</div>
+  `;
 }
 
 export function populateExercisePickers(selectEl, checklistEl) {
